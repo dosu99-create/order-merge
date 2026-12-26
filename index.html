@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- connect-src 'none': 이 페이지의 코드는 어떤 서버로도 데이터를 보낼 수 없습니다. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.sheetjs.com; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>주문합치기 - 스마트스토어·쿠팡 주문을 송장 엑셀 하나로</title>
+<meta name="description" content="스마트스토어와 쿠팡 주문 엑셀을 합쳐 택배 송장 등록용 엑셀로 바꿔 드립니다. 파일은 내 컴퓨터 안에서만 처리됩니다.">
+<style>
+:root{--ink:#1c2430;--sub:#566173;--line:#d5dbe3;--bg:#f3f5f7;--card:#fff;--main:#1557b0;--main-d:#0f4389;--ok:#17693a;--ok-bg:#e8f5ec;--warn:#7a4b00;--warn-bg:#fff4d9;--bad:#a8231c;--bad-bg:#fdeceb}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.wrap{max-width:920px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:30px;line-height:1.35;margin:0 0 8px}
+h2{font-size:20px;margin:0 0 6px}
+h3{font-size:16px;margin:0}
+p{margin:0 0 10px}
+.sub,.hint{color:var(--sub)}
+.hint{font-size:14px}
+.brand{font-weight:700;color:var(--main);margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px;margin-top:18px}
+.privacy{margin-top:16px;padding:10px 14px;background:var(--ok-bg);color:var(--ok);border-radius:8px}
+.drop{display:block;border:2px dashed #9aa8ba;border-radius:10px;padding:30px 16px;text-align:center;cursor:pointer;margin-top:12px}
+.drop:hover,.drop.over{border-color:var(--main);background:#f0f5fc}
+.drop:focus-within,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #8db7ee;outline-offset:2px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+button,.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:9px 16px;cursor:pointer}
+button.main,.btn.main{background:var(--main);border-color:var(--main);color:#fff}
+button.main:hover{background:var(--main-d)}
+button:disabled{background:#c5ccd6;border-color:#c5ccd6;color:#4a5361;cursor:not-allowed}
+button.big{font-size:18px;padding:13px 24px;width:100%}
+button.small{font-size:14px;padding:4px 10px}
+.drop .btn{display:inline-block;margin-bottom:8px}
+.file{border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:12px}
+.file.need{border-color:var(--bad)}
+.filehead{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.tag{font-size:13px;font-weight:600;border-radius:5px;padding:2px 8px;background:#e7edf5;color:#2b4261;margin-right:6px}
+.msg{border-radius:8px;padding:10px 14px;margin-top:10px}
+.msg.ok{background:var(--ok-bg);color:var(--ok)}.msg.warn{background:var(--warn-bg);color:var(--warn)}.msg.bad{background:var(--bad-bg);color:var(--bad)}
+summary{cursor:pointer;font-weight:600;margin-top:10px}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:12px}
+.map label{display:block;font-size:14px;font-weight:600}
+select,input[type=text],input[type=email],input[type=number],input[type=tel]{font:inherit;width:100%;padding:8px 10px;border:1px solid #aeb8c5;border-radius:7px;background:#fff;color:var(--ink);margin-top:3px}
+.miss select{border:2px solid var(--bad);background:var(--bad-bg)}
+.guess select{border:2px solid #b97a0d;background:var(--warn-bg)}
+.map .hint{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.miss .hint{color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+.grid label{font-size:14px;font-weight:600}
+.scroll{overflow:auto;max-height:380px;border:1px solid var(--line);border-radius:8px;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;white-space:nowrap}
+th{background:#eef1f5;position:sticky;top:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.sum td{font-weight:700;background:#f8fafc}
+.check{display:flex;gap:8px;align-items:flex-start;margin-top:12px}
+.check input{margin-top:6px}
+ol,ul{margin:6px 0;padding-left:22px}
+footer{margin-top:28px;font-size:14px;color:var(--sub)}
+@media(max-width:560px){h1{font-size:24px}.card{padding:16px}.wrap{padding-top:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">주문합치기</div>
+  <h1>스마트스토어·쿠팡 주문을<br>송장 등록용 엑셀 하나로 합쳐 드려요</h1>
+  <p class="sub">주문 엑셀을 올리면 받는 분, 주소, 상품, 수량만 골라 택배사에 올릴 파일로 만들어요. 설치와 회원가입이 필요 없습니다.</p>
+  <div class="privacy"><b>고객 정보가 밖으로 나가지 않아요.</b> 파일은 지금 쓰시는 컴퓨터 안에서만 처리되고, 서버로 보내거나 저장하지 않습니다. 창을 닫으면 모두 사라집니다.</div>
+</header>
+<noscript><div class="msg bad">이 페이지는 자바스크립트가 켜져 있어야 작동합니다.</div></noscript>
+<div id="libErr" class="msg bad" hidden>엑셀을 읽는 데 필요한 프로그램을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. 회사 보안 프로그램이 cdn.sheetjs.com을 막는 경우에도 이 안내가 나옵니다.</div>
+
+<main>
+<section class="card">
+  <h2>1. 주문 엑셀 올리기</h2>
+  <p class="hint">여러 파일을 한꺼번에 올려도 됩니다. 무료로 한 번에 <b>50건</b>까지 합칠 수 있어요. (주문 엑셀의 상품 한 줄 = 1건)</p>
+  <label class="drop" id="drop">
+    <span class="btn main">파일 고르기</span><br>또는 여기로 파일을 끌어다 놓으세요
+    <span class="hint"><br>xlsx, xls, csv</span>
+    <input type="file" id="file" multiple accept=".xlsx,.xls,.csv">
+  </label>
+  <details><summary>주문 엑셀은 어디서 받나요?</summary>
+    <ul class="hint">
+      <li><b>스마트스토어</b>: 스마트스토어센터의 발주(주문)확인/발송관리에서 엑셀 다운로드</li>
+      <li><b>쿠팡</b>: 쿠팡 윙의 배송 관리에서 주문 엑셀 다운로드</li>
+      <li><b>비밀번호가 걸린 파일</b>: 엑셀에서 연 다음 [파일 → 정보 → 통합 문서 보호 → 암호 설정]에서 암호를 지우고 저장한 뒤 올려 주세요.</li>
+    </ul>
+  </details>
+  <div id="errors" role="alert"></div>
+  <div id="files"></div>
+</section>
+
+<section class="card" id="step2" hidden>
+  <h2>2. 택배사 고르기</h2>
+  <div class="grid"><label>송장 양식<select id="carrier"></select></label></div>
+  <p class="hint" style="margin-top:8px">계약 방식에 따라 택배사 양식이 조금씩 다를 수 있어요. 처음 쓰실 때는 열 이름이 내 양식과 맞는지 확인하고 1~2건만 먼저 등록해 보세요.</p>
+  <details><summary>보내는 분 정보 넣기 (선택)</summary>
+    <div class="grid">
+      <label>보내는 분<input type="text" id="sName" autocomplete="off"></label>
+      <label>전화번호<input type="tel" id="sPhone" autocomplete="off"></label>
+      <label>주소<input type="text" id="sAddr" autocomplete="off"></label>
+    </div>
+    <p class="hint" style="margin-top:8px">비워 두면 빈칸으로 나갑니다. 이 정보도 저장하지 않아요.</p>
+  </details>
+</section>
+
+<section class="card" id="step3" hidden>
+  <h2>3. 확인하고 내려받기</h2>
+  <div id="result" aria-live="polite"></div>
+</section>
+
+<section class="card">
+  <h2>매번 고르기 번거로우신가요?</h2>
+  <p>택배사 양식과 열 연결을 저장해 두고 다음부터 바로 쓰는 기능을 준비하고 있어요.</p>
+  <button id="preBtn" aria-expanded="false" aria-controls="preBox">양식 저장 기능 사전 신청</button>
+  <div id="preBox" hidden></div>
+</section>
+</main>
+<footer>
+  <p>합친 뒤에도 택배사에 등록하기 전에 받는 분과 수량을 한 번 더 확인해 주세요. 스마트스토어, 쿠팡, 각 택배사와 제휴하거나 공식 운영하는 서비스가 아닙니다.</p>
+</footer>
+</div>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
+<script>
+'use strict';
+/* ===== 운영자 설정 ===== */
+const CONFIG = {
+  FREE_LIMIT: 50,
+  // 사전 신청을 받을 메일 주소. 비어 있으면 '접수 준비 중' 안내가 나옵니다. (공개되는 주소이니 업무용을 권장)
+  CONTACT_EMAIL: ''
+};
+
+/* ===== 열 이름 사전 (앞에 있을수록 우선) ===== */
+const FIELDS = [
+  {k:'receiver',label:'받는 분 이름',req:1,names:'수취인명 수취인이름 수취인 수취인성명 받는분 받는분성명 받는분이름 받는사람 받는사람이름 받으시는분 수령인 수령인명 수령인이름 수령자 수령자명 수하인명',loose:/^(수취|수령|수하|받는|받으시는).*(명|이름|성함)$/},
+  {k:'phone',label:'받는 분 전화번호',req:1,names:'수취인연락처1 수취인전화번호 수취인전화번호1 수취인휴대폰번호 수취인휴대폰 수취인휴대전화 수취인핸드폰 수취인연락처 받는분전화번호 받는분연락처 받는분휴대폰 받는분핸드폰 받는사람전화번호 받는사람연락처 수령인전화번호 수령인휴대폰 수령인연락처 수령자전화번호 수령자연락처',loose:/(연락처|전화|휴대폰|핸드폰)/},
+  {k:'phone2',label:'다른 전화번호',names:'수취인연락처2 수취인전화번호2 받는분기타연락처 받는분전화번호2 수령인연락처2 수령인전화번호2'},
+  {k:'zip',label:'우편번호',rec:1,names:'우편번호 수취인우편번호 받는분우편번호 배송지우편번호 수령인우편번호 수령자우편번호',loose:/우편번호/},
+  {k:'address',label:'주소',req:1,names:'통합배송지 수취인주소 받는분주소 받는사람주소 배송지주소 수령인주소 수령자주소 전체주소 배송지 배송주소 기본배송지 기본주소',loose:/(주소|배송지)/},
+  {k:'address2',label:'상세주소 (따로 있을 때만)',names:'상세배송지 상세주소 수취인상세주소 배송지상세주소 나머지주소'},
+  {k:'product',label:'상품명',req:1,names:'상품명 등록상품명 노출상품명 노출상품명옵션명 주문상품명 품목명 제품명',loose:/(상품|제품|품목)(이름|명)/},
+  {k:'option',label:'옵션',names:'옵션정보 등록옵션명 옵션명 옵션 상품옵션 주문옵션 선택옵션'},
+  {k:'qty',label:'수량',req:1,names:'수량 구매수수량 구매수량 주문수량 상품수량 구매수',loose:/(수량|개수)/},
+  {k:'message',label:'배송 메시지',names:'배송메세지 배송메시지 배송메모 배송요청사항 배송시요청사항 배송요청 요청사항',loose:/(배송|요청).*(메세지|메시지|메모|사항)/},
+  {k:'orderNo',label:'주문번호',rec:1,names:'상품주문번호 주문번호 묶음배송번호 주문id 오더번호',loose:/주문.*번호/},
+  {k:'status',label:'주문 상태 (취소 확인용)',names:'클레임상태 주문상태 주문세부상태 배송상태 진행상태'}
+];
+FIELDS.forEach(f => f.names = f.names.split(' '));
+const NOT_RECEIVER = /구매자|주문자|보내는|발송|출고|반품|판매자|교환|결제|통관/;
+
+/* ===== 송장 양식: [열 이름, 값 종류] ===== */
+const CARRIERS = {
+  cj:{name:'CJ대한통운',cols:[['보내는분성명','sName'],['보내는분전화번호','sPhone'],['보내는분주소(전체, 분할)','sAddr'],['받는분성명','receiver'],['받는분전화번호','phone'],['받는분기타연락처','phone2'],['받는분우편번호','zip'],['받는분주소(전체, 분할)','address'],['고객주문번호','orderNo'],['품목명','item'],['내품수량','qty'],['배송메세지1','message']]},
+  hanjin:{name:'한진택배',cols:[['받으시는 분','receiver'],['받으시는 분 전화','phone'],['받는분핸드폰','phone2'],['받는분우편번호','zip'],['받는분총주소','address'],['품목명','item'],['내품수량','qty'],['특기사항','message'],['주문번호','orderNo'],['보내는분','sName'],['보내는분 전화','sPhone'],['보내는분총주소','sAddr']]},
+  lotte:{name:'롯데택배',cols:[['주문번호','orderNo'],['보내는사람','sName'],['보내는사람 전화번호','sPhone'],['보내는사람 주소','sAddr'],['받는사람','receiver'],['전화번호1','phone'],['전화번호2','phone2'],['우편번호','zip'],['주소','address'],['상품명','item'],['수량','qty'],['배송메시지','message']]},
+  common:{name:'공통 양식 (그 밖의 택배사)',cols:[['쇼핑몰','mall'],['주문번호','orderNo'],['받는분','receiver'],['전화번호','phone'],['전화번호2','phone2'],['우편번호','zip'],['주소','address'],['상품명','product'],['옵션','option'],['수량','qty'],['배송메시지','message'],['보내는분','sName'],['보내는분전화번호','sPhone'],['보내는분주소','sAddr']]}
+};
+
+/* ===== 공통 도구 ===== */
+const $ = id => document.getElementById(id);
+function el(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})) {
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k==='class') e.className = v;
+    else if (typeof v==='boolean') e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...kids.flat().filter(x => x!==null && x!==undefined && x!==false));
+  return e;
+}
+const fmt = n => n.toLocaleString('ko-KR');
+const norm = s => String(s).toLowerCase().replace(/[^0-9a-z가-힣]/g,'');
+
+/* ===== 파일 읽기 ===== */
+function cellText(c){
+  if (!c || c.t==='z' || c.t==='e' || c.v===undefined || c.v===null) return '';
+  if (c.t==='n') {
+    // 00000 같은 표시 형식으로 0이 보이던 셀은 보이는 그대로 읽는다
+    if (c.w && /^0[\d-]+$/.test(c.w.trim())) return c.w.trim();
+    if (Number.isInteger(c.v)) return c.v.toFixed(0);
+    return String(c.v);
+  }
+  return String(c.v).replace(/\s*[\r\n]+\s*/g,' ').trim();
+}
+function sheetRows(ws){
+  const rows = [];
+  for (const key in ws) {
+    if (key[0]==='!') continue;
+    const t = cellText(ws[key]);
+    if (!t) continue;
+    const p = XLSX.utils.decode_cell(key);
+    const r = rows[p.r] || (rows[p.r] = {cells:[],bigNum:[]});
+    r.cells[p.c] = t;
+    if (ws[key].t==='n' && Math.abs(ws[key].v) >= 1e15) r.bigNum[p.c] = true;
+  }
+  return rows;
+}
+function autoMap(headers){
+  const map = {}, guess = {}, used = new Set(), n = headers.map(h => norm(h||''));
+  for (const f of FIELDS) for (const name of f.names) {
+    const i = n.findIndex((h,i) => h===name && !used.has(i));
+    if (i>=0) { map[f.k]=i; used.add(i); break; }
+  }
+  for (const f of FIELDS) if (map[f.k]===undefined && f.loose) {
+    const i = n.findIndex((h,i) => h && !used.has(i) && f.loose.test(h) && !NOT_RECEIVER.test(h));
+    if (i>=0) { map[f.k]=i; guess[f.k]=true; used.add(i); }
+  }
+  // 통합 주소가 있으면 상세주소를 또 붙이지 않는다
+  if (map.address!==undefined && n[map.address]==='통합배송지') delete map.address2;
+  return {map, guess};
+}
+function headerScore(headers){
+  const {map, guess} = autoMap(headers);
+  return Object.keys(map).reduce((s,k) => s + (guess[k] ? .4 : 1), 0);
+}
+function findHeader(rows){
+  let best = {i:-1, score:0}, first = -1;
+  const lim = Math.min(rows.length, 20);
+  for (let i=0;i<lim;i++) {
+    const r = rows[i]; if (!r) continue;
+    if (first<0 && r.cells.filter(Boolean).length>=3) first = i;
+    const s = headerScore(Array.from(r.cells));
+    if (s>best.score) best = {i, score:s};
+  }
+  if (best.score>=2) return best;
+  return {i: first>=0 ? first : rows.findIndex(Boolean), score:best.score};
+}
+function detectMall(headers){
+  const n = headers.map(h => norm(h||''));
+  if (n.includes('상품주문번호')) return '스마트스토어';
+  if (n.includes('묶음배송번호') || n.includes('노출상품id') || n.includes('구매수수량')) return '쿠팡';
+  return '기타';
+}
+function hasEncryption(b){ // 암호 걸린 xlsx 안에는 UTF-16 'EncryptedPackage' 이름이 들어 있다
+  const sig = [...'EncryptedPackage'].flatMap(c => [c.charCodeAt(0),0]);
+  outer: for (let i=0;i<=b.length-sig.length;i++) {
+    for (let j=0;j<sig.length;j++) if (b[i+j]!==sig[j]) continue outer;
+    return true;
+  }
+  return false;
+}
+const PW_MSG = '비밀번호가 걸린 파일이에요. 엑셀에서 연 다음 [파일 → 정보 → 통합 문서 보호 → 암호 설정]에서 암호를 지우고 저장한 뒤 다시 올려 주세요.';
+async function readFile(file){
+  const b = new Uint8Array(await file.arrayBuffer());
+  if (!b.length) throw new Error('빈 파일이에요.');
+  const zip = b[0]===0x50 && b[1]===0x4b && b[2]===3 && b[3]===4, cfb = b[0]===0xd0 && b[1]===0xcf;
+  if (cfb && hasEncryption(b)) throw new Error(PW_MSG);
+  let wb;
+  try {
+    if (zip || cfb) wb = XLSX.read(b,{type:'array',cellNF:true});
+    else { // csv, 또는 확장자만 xls인 표 파일. raw로 읽어야 앞자리 0이 남는다
+      let s;
+      try { s = new TextDecoder('utf-8',{fatal:true}).decode(b); }
+      catch { s = new TextDecoder('euc-kr').decode(b); }
+      if (s.includes('\u0000')) throw new Error('binary');
+      wb = XLSX.read(s,{type:'string',raw:true});
+    }
+  } catch(e) {
+    throw new Error(/password|encrypt/i.test(e.message) ? PW_MSG : '엑셀 파일로 읽을 수 없어요. 엑셀에서 열어 xlsx로 다시 저장한 뒤 올려 주세요.');
+  }
+  const sheets = wb.SheetNames.map(name => {
+    const rows = sheetRows(wb.Sheets[name]);
+    return {name, rows, head: findHeader(rows)};
+  }).filter(s => s.rows.length);
+  if (!sheets.length) throw new Error('내용이 없는 파일이에요.');
+  // 세 칸 이상 채워진 줄이 하나도 없으면 주문 표가 아니다 (깨진 파일, 다른 종류의 파일)
+  if (!sheets.some(s => s.rows.some(r => r && r.cells.filter(Boolean).length>=3))) throw new Error('주문 표를 찾지 못했어요. 쇼핑몰에서 받은 주문 엑셀이 맞는지 확인해 주세요.');
+  const sheet = sheets.reduce((a,s) => s.head.score>a.head.score ? s : a);
+  const f = {id:++seq, name:file.name, sheets, sheet};
+  setHeader(f, sheet.head.i);
+  return f;
+}
+function setHeader(f, i){
+  f.headerRow = i;
+  f.headers = Array.from((f.sheet.rows[i]||{cells:[]}).cells, h => h||'');
+  Object.assign(f, autoMap(f.headers));
+  f.mall = detectMall(f.headers);
+  f.open = missing(f).length>0 || Object.keys(f.guess).length>0;
+}
+const missing = f => FIELDS.filter(d => d.req && f.map[d.k]===undefined);
+
+/* ===== 값 정리 ===== */
+function fixZip(s){
+  s = s.trim();
+  return /^\d{3,4}$/.test(s) ? s.padStart(5,'0') : s; // 5자리 우편번호에서 사라진 앞자리 0
+}
+function fixPhone(s){
+  s = s.trim();
+  if (/^\+?82[\s-]?/.test(s) && s.replace(/\D/g,'').length>=10) return '0'+s.replace(/^\+?82[\s-]?0?/,'');
+  const d = s.replace(/\D/g,'');
+  // 숫자로 저장되며 0이 사라진 휴대폰, 지역번호, 070, 050 안심번호. 1588 같은 대표번호는 건드리지 않는다
+  if (/^(1[016-9]\d{7,8}|2\d{7,8}|[3-6]\d\d{6,8}|70\d{8}|50\d{8,9})$/.test(d) && /^[\d\s-]+$/.test(s)) return '0'+s;
+  return s;
+}
+function parseQty(s){
+  const m = s.replace(/,/g,'').match(/^(\d+)(?:\.0+)?\s*(?:개|ea|박스|box)?$/i);
+  return m && +m[1]>0 ? +m[1] : null;
+}
+
+/* ===== 병합 ===== */
+function convert(files, dropDup){
+  const out = [], per = [], warn = {qty:[],empty:[],zip:[],cancel:[],big:[]}, dups = [], seen = new Map();
+  let restored = 0;
+  for (const f of files) {
+    const st = {f, rows:0, qty:0, dup:0, dupQty:0, outRows:0, outQty:0, skipped:[]}, inFile = new Map();
+    f.sheet.rows.forEach((r,i) => {
+      if (i<=f.headerRow || !r) return;
+      const g = k => f.map[k]===undefined ? '' : (r.cells[f.map[k]]||'');
+      const at = `${f.name} ${i+1}행`;
+      // 받는 분, 전화, 주소가 모두 없으면 합계 줄 같은 '주문이 아닌 줄'
+      if (!g('receiver') && !g('phone') && !g('address')) { st.skipped.push(i+1); return; }
+      const zip = fixZip(g('zip')), phone = fixPhone(g('phone')), phone2 = fixPhone(g('phone2')), qty = parseQty(g('qty'));
+      const o = {mall:f.mall, orderNo:g('orderNo'), receiver:g('receiver'), phone, phone2, zip,
+        address:[g('address'),g('address2')].filter(Boolean).join(' '), product:g('product'), option:g('option'), qty, message:g('message'), at};
+      o.item = [o.product, o.option!==o.product && o.option].filter(Boolean).join(' / ');
+      st.rows++; st.qty += qty||0;
+      if (o.orderNo) {
+        const key = JSON.stringify([o.mall,o.orderNo,o.receiver,o.phone,o.address,o.product,o.option,o.qty]);
+        const n = (inFile.get(key)||0)+1; inFile.set(key,n);
+        if (n <= (seen.get(key)||0)) { // 다른 파일에서 이미 나온 똑같은 주문
+          dups.push(at);
+          if (dropDup) { st.dup++; st.dupQty += qty||0; return; }
+        }
+      }
+      if (zip!==g('zip')) restored++;
+      if (phone!==g('phone')) restored++;
+      if (phone2!==g('phone2')) restored++;
+      if (qty===null) warn.qty.push(at);
+      if (!o.receiver || !o.phone || !o.address || !o.product) warn.empty.push(at);
+      if (!/^(\d{5}|\d{3}-?\d{3})$/.test(zip)) warn.zip.push(at);
+      if (/취소|반품|환불/.test(g('status'))) warn.cancel.push(at);
+      if (f.map.orderNo!==undefined && r.bigNum[f.map.orderNo]) warn.big.push(at);
+      st.outRows++; st.outQty += qty||0;
+      out.push(o);
+    });
+    inFile.forEach((n,k) => seen.set(k, Math.max(n, seen.get(k)||0)));
+    per.push(st);
+  }
+  return {out, per, warn, dups, restored};
+}
+function buildBook(rows, carrier, sender){
+  const cols = CARRIERS[carrier].cols, ws = {};
+  cols.forEach(([h],c) => ws[XLSX.utils.encode_cell({r:0,c})] = {t:'s',v:h});
+  rows.forEach((o,r) => cols.forEach(([,k],c) => {
+    const v = k in sender ? sender[k] : o[k];
+    if (v===null || v===undefined || v==='') return;
+    // 수량만 숫자, 나머지는 모두 '텍스트' 서식이라 앞자리 0과 긴 주문번호가 그대로 남는다
+    ws[XLSX.utils.encode_cell({r:r+1,c})] = k==='qty' ? {t:'n',v} : {t:'s',v:String(v),z:'@'};
+  }));
+  ws['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:cols.length-1}});
+  ws['!cols'] = cols.map(([,k]) => ({wch: {address:46,sAddr:30,item:36,product:30,message:26,orderNo:22,phone:16,phone2:16,sPhone:16}[k]||12}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '송장등록');
+  return XLSX.write(wb,{type:'array',bookType:'xlsx'});
+}
+// 만든 파일을 다시 열어 건수, 수량, 우편번호, 전화번호를 검산한다
+function verify(bytes, rows, carrier){
+  const ws = Object.values(XLSX.read(bytes,{type:'array'}).Sheets)[0], cols = CARRIERS[carrier].cols;
+  const got = XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}).slice(1);
+  const ix = k => cols.findIndex(c => c[1]===k);
+  const same = k => got.every((r,i) => rows[i] && String(r[ix(k)])===String(rows[i][k] ?? ''));
+  return {rows:got.length, qty:got.reduce((s,r) => s+(+r[ix('qty')]||0),0), text:['zip','phone','phone2','orderNo','receiver','address'].every(same)};
+}
+
+/* ===== 화면 ===== */
+let seq = 0, files = [], errors = [], dropDup = true, current = null;
+const list = a => a.slice(0,5).join(', ') + (a.length>5 ? ` 외 ${a.length-5}줄` : '');
+
+async function addFiles(fl){
+  errors = [];
+  for (const file of fl) {
+    try { files.push(await readFile(file)); }
+    catch(e) { errors.push(`${file.name}: ${e.message}`); }
+  }
+  render();
+}
+function render(){
+  $('errors').replaceChildren(...errors.map(t => el('div',{class:'msg bad'},t)));
+  $('files').replaceChildren(...files.map(fileCard));
+  $('step2').hidden = $('step3').hidden = !files.length;
+  renderResult();
+}
+function fileCard(f){
+  const miss = missing(f), guesses = Object.keys(f.guess);
+  const sample = f.sheet.rows.slice(f.headerRow+1).find(r => r && r.cells.filter(Boolean).length>2);
+  const status = miss.length
+    ? el('div',{class:'msg bad'},`자동으로 찾지 못한 열이 있어요: ${miss.map(m=>m.label).join(', ')}. 아래 빨간 칸에서 내 파일의 열을 골라 주세요.`)
+    : guesses.length
+      ? el('div',{class:'msg warn'},`비슷한 이름으로 연결한 열이 있어요: ${guesses.map(k=>FIELDS.find(d=>d.k===k).label).join(', ')}. 노란 칸이 맞는지 확인해 주세요.`)
+      : el('div',{class:'msg ok'},'필요한 열을 모두 찾았어요.');
+  const picks = FIELDS.map(d => {
+    const cur = f.map[d.k], none = cur===undefined;
+    const sel = el('select',{'data-field':d.k,onchange:e => {
+      if (e.target.value==='') delete f.map[d.k]; else f.map[d.k] = +e.target.value;
+      delete f.guess[d.k]; f.open = true; render();
+      document.querySelector(`[data-file="${f.id}"] [data-field="${d.k}"]`).focus();
+    }}, el('option',{value:''}, d.req ? '열을 골라 주세요' : '없음'),
+      f.headers.map((h,i) => el('option',{value:i,selected:i===cur}, `${XLSX.utils.encode_col(i)}열: ${h||'(이름 없음)'}`)));
+    const ex = none ? (d.req ? '꼭 필요한 열이에요' : d.rec ? '있으면 연결하는 것이 좋아요' : '\u00a0') : `예: ${(sample && sample.cells[cur]) || '(빈칸)'}`;
+    return el('div',{class: none&&d.req ? 'miss' : f.guess[d.k] ? 'guess' : ''}, el('label',{}, d.label + (d.req ? ' (필수)' : ''), sel, el('div',{class:'hint'},ex)));
+  });
+  return el('div',{class:'file'+(miss.length?' need':''),'data-file':f.id},
+    el('div',{class:'filehead'}, el('h3',{}, el('span',{class:'tag'},f.mall), f.name),
+      el('button',{class:'small','aria-label':`${f.name} 빼기`,onclick:() => { files = files.filter(x=>x!==f); render(); }},'빼기')),
+    status,
+    f.sheets.filter(s=>s!==f.sheet && s.head.score>=3).length>0 && el('div',{class:'msg warn'},`시트가 여러 개예요. 지금은 '${f.sheet.name}' 시트만 합칩니다. 다른 시트에도 주문이 있으면 따로 저장해 올려 주세요.`),
+    el('details',{open:f.open,ontoggle:e => { f.open = e.target.open; }}, el('summary',{},'열 연결 확인·바꾸기'),
+      el('div',{class:'map'}, picks,
+        el('div',{}, el('label',{},'열 제목이 있는 줄 번호', el('input',{type:'number',min:1,max:f.sheet.rows.length,value:f.headerRow+1,'data-field':'headerRow',onchange:e => {
+          const v = Math.min(Math.max(1,Math.floor(+e.target.value)||1), f.sheet.rows.length); setHeader(f,v-1); f.open = true; render();
+        }}), el('div',{class:'hint'},'제목 줄을 잘못 찾았을 때 바꾸세요'))))));
+}
+function renderResult(){
+  const box = $('result'); current = null;
+  if (!files.length) { box.replaceChildren(); return; }
+  const need = files.filter(f => missing(f).length);
+  if (need.length) { box.replaceChildren(el('div',{class:'msg bad'},`먼저 1번에서 열을 연결해 주세요: ${need.map(f=>f.name).join(', ')}`)); return; }
+  const res = convert(files, dropDup), {out, per, warn, dups} = res;
+  const sum = k => per.reduce((s,p) => s+p[k],0);
+  const kids = [];
+  const dupBox = dups.length>0 && el('div',{class:'msg warn'}, `다른 파일에 똑같은 주문이 ${dups.length}건 또 있어요 (${list(dups)}).`,
+    el('label',{class:'check'}, el('input',{type:'checkbox',id:'dropDup',checked:dropDup,onchange:e => { dropDup = e.target.checked; renderResult(); }}), '겹친 주문은 한 번만 넣기 (이중 발송 방지)'));
+
+  if (!out.length) { box.replaceChildren(el('div',{class:'msg bad'},'주문 줄을 찾지 못했어요. 1번에서 열 제목 줄 번호와 열 연결을 확인해 주세요.')); return; }
+  if (out.length>CONFIG.FREE_LIMIT) {
+    box.replaceChildren(el('div',{class:'msg bad',id:'limitMsg'}, el('b',{},`지금 ${fmt(out.length)}건이에요. 무료로는 한 번에 ${CONFIG.FREE_LIMIT}건까지 합칠 수 있어요.`),
+      el('br'),`일부만 합치면 빠진 주문이 생길 수 있어 파일을 만들지 않았습니다. 쇼핑몰에서 주문을 ${CONFIG.FREE_LIMIT}건 이하로 나눠 내려받거나, 위에서 파일을 몇 개 뺀 뒤 나눠서 진행해 주세요.`), dupBox||'');
+    return;
+  }
+  const carrier = $('carrier').value, sender = {sName:$('sName').value.trim(), sPhone:$('sPhone').value.trim(), sAddr:$('sAddr').value.trim()};
+  const bytes = buildBook(out, carrier, sender), chk = verify(bytes, out, carrier);
+  const pass = chk.rows===sum('rows')-sum('dup') && chk.qty===sum('qty')-sum('dupQty') && chk.text;
+  const anyDup = sum('dup')>0;
+
+  kids.push(el('h3',{},'합치기 전과 후 비교'));
+  const row = (cells,cls) => el('tr',{class:cls||''}, cells.map((c,i) => el('td',{class:i?'n':''}, typeof c==='number'?fmt(c):c)));
+  kids.push(el('div',{class:'scroll'}, el('table',{id:'compare'},
+    el('thead',{}, el('tr',{}, ['파일','원본 건수', ...(anyDup?['겹쳐서 뺀 건수']:[]),'결과 건수','원본 수량', ...(anyDup?['겹쳐서 뺀 수량']:[]),'결과 수량'].map((h,i) => el('th',{class:i?'n':''},h)))),
+    el('tbody',{}, per.map(p => row([p.f.name,p.rows,...(anyDup?[p.dup]:[]),p.outRows,p.qty,...(anyDup?[p.dupQty]:[]),p.outQty])),
+      row(['합계',sum('rows'),...(anyDup?[sum('dup')]:[]),chk.rows,sum('qty'),...(anyDup?[sum('dupQty')]:[]),chk.qty],'sum')))));
+  kids.push(pass
+    ? el('div',{class:'msg ok',id:'verdict'}, anyDup ? '겹친 주문을 뺀 건수와 수량이 결과 파일과 맞아요.' : '원본과 결과의 건수, 수량이 똑같아요.', ' 만든 엑셀을 다시 열어 확인했습니다.')
+    : el('div',{class:'msg bad',id:'verdict'},'원본과 결과가 맞지 않아 내려받기를 막았어요. 파일을 다시 올려 주세요.'));
+  if (res.restored) kids.push(el('div',{class:'msg ok'},`우편번호·전화번호에서 사라진 앞자리 0을 ${res.restored}곳 되살렸어요.`));
+  if (dupBox) kids.push(dupBox);
+  const W = (a,t) => a.length && kids.push(el('div',{class:'msg warn'}, el('b',{},`${t} ${a.length}건`), ` - ${list(a)}`));
+  W(warn.cancel,'취소·반품으로 보이는 주문이 들어 있어요. 보내지 않을 주문이면 원본에서 지우고 다시 올려 주세요:');
+  W(warn.qty,'수량을 읽지 못해 빈칸으로 둔 주문:');
+  W(warn.empty,'받는 분, 전화번호, 주소, 상품명 중 빈칸이 있는 주문:');
+  W(warn.zip,'우편번호가 없거나 자릿수가 이상한 주문:');
+  W(warn.big,'주문번호가 숫자로 저장돼 끝자리가 달라졌을 수 있는 주문:');
+  const skipped = per.filter(p=>p.skipped.length);
+  if (skipped.length) kids.push(el('p',{class:'hint',style:'margin-top:10px'},`받는 분, 전화번호, 주소가 모두 빈 줄은 합계 줄 등으로 보고 세지 않았어요: ${skipped.map(p=>`${p.f.name} ${list(p.skipped.map(n=>n+'행'))}`).join(' / ')}`));
+
+  const cols = CARRIERS[carrier].cols;
+  kids.push(el('h3',{style:'margin-top:20px'},'결과 미리보기'));
+  kids.push(el('div',{class:'scroll'}, el('table',{id:'preview'}, el('thead',{}, el('tr',{}, cols.map(c=>el('th',{},c[0])))),
+    el('tbody',{}, out.map(o => el('tr',{}, cols.map(([,k]) => el('td',{class:k==='qty'?'n':''}, String((k in sender ? sender[k] : o[k]) ?? '')))))))));
+  current = pass ? {bytes, name:fileName(carrier, chk.rows)} : null;
+  kids.push(el('div',{style:'margin-top:16px'}, el('button',{class:'main big',id:'download',disabled:!pass,onclick:download},`송장 엑셀 내려받기 (${chk.rows}건)`)));
+  box.replaceChildren(...kids);
+}
+function fileName(c, n){
+  const d = new Date(), p = x => String(x).padStart(2,'0');
+  return `송장_${CARRIERS[c].name.split(' ')[0]}_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${n}건.xlsx`;
+}
+function download(){
+  if (!current) return;
+  const url = URL.createObjectURL(new Blob([current.bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  const a = el('a',{href:url,download:current.name}); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+function preBox(){
+  if (!CONFIG.CONTACT_EMAIL) return [el('div',{class:'msg warn'},'관심 가져 주셔서 고맙습니다. 신청 접수 창구를 준비하고 있어 아직 신청을 받지 못해요. 준비되면 이 자리에서 바로 신청하실 수 있습니다.')];
+  const input = el('input',{type:'email',id:'preEmail',placeholder:'shop@example.com',autocomplete:'email'});
+  const note = el('div',{});
+  return [el('div',{class:'grid'}, el('label',{},'안내받을 이메일',input)),
+    el('button',{class:'main',id:'preSend',style:'margin-top:10px',onclick:() => {
+      if (!input.value.trim() || !input.checkValidity()) { note.replaceChildren(el('div',{class:'msg bad'},'이메일 주소를 확인해 주세요.')); input.focus(); return; }
+      const body = `양식 저장 기능이 나오면 알려 주세요.\n\n안내받을 이메일: ${input.value.trim()}\n주로 쓰는 택배사: ${files.length ? CARRIERS[$('carrier').value].name : ''}\n`;
+      location.href = `mailto:${CONFIG.CONTACT_EMAIL}?subject=${encodeURIComponent('[주문합치기] 양식 저장 기능 사전 신청')}&body=${encodeURIComponent(body)}`;
+      note.replaceChildren(el('div',{class:'msg ok'},`메일 창이 열리면 [보내기]를 눌러야 신청이 끝나요. 창이 열리지 않으면 ${CONFIG.CONTACT_EMAIL}로 메일을 보내 주세요.`));
+    }},'신청 메일 쓰기'), note];
+}
+
+if (typeof XLSX==='undefined') { $('libErr').hidden = false; $('file').disabled = true; }
+$('carrier').append(...Object.entries(CARRIERS).map(([k,c]) => el('option',{value:k},c.name)));
+$('file').addEventListener('change', e => { const fl = [...e.target.files]; e.target.value = ''; addFiles(fl); });
+['carrier','sName','sPhone','sAddr'].forEach(id => $(id).addEventListener('change', renderResult));
+const drop = $('drop');
+['dragover','dragleave','drop'].forEach(t => window.addEventListener(t, e => e.preventDefault()));
+drop.addEventListener('dragover', () => drop.classList.add('over'));
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { drop.classList.remove('over'); if (typeof XLSX!=='undefined') addFiles([...e.dataTransfer.files]); });
+$('preBtn').addEventListener('click', () => {
+  const b = $('preBox'), open = b.hidden;
+  if (open) b.replaceChildren(...preBox());
+  b.hidden = !open; $('preBtn').setAttribute('aria-expanded', String(open));
+});
+</script>
+</body>
+</html>
